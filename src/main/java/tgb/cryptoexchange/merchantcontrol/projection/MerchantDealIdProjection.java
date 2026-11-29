@@ -1,10 +1,10 @@
 package tgb.cryptoexchange.merchantcontrol.projection;
 
-import tgb.cryptoexchange.commons.enums.Merchant;
+import tgb.cryptoexchange.commons.enums.ProviderAccount;
 
 public interface MerchantDealIdProjection {
 
-    Merchant getMerchant();
+    ProviderAccount getMerchant();
 
     String getAppId();
 

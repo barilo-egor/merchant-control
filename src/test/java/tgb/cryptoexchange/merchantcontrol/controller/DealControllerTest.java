@@ -8,7 +8,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import tgb.cryptoexchange.commons.enums.Merchant;
+import tgb.cryptoexchange.commons.enums.ProviderAccount;
 import tgb.cryptoexchange.merchantcontrol.dto.DealSummaryDTO;
 import tgb.cryptoexchange.merchantcontrol.enums.FiatCurrency;
 import tgb.cryptoexchange.merchantcontrol.service.DealService;
@@ -35,7 +35,7 @@ class DealControllerTest {
     @Test
     @DisplayName("GET /merchant-control/{merchant} должен возвращать 200 и данные")
     void findByMerchant_ShouldReturnSuccess() throws Exception {
-        Merchant merchant = Merchant.ALFA_TEAM;
+        ProviderAccount merchant = ProviderAccount.ALFA_TEAM;
         DealSummaryDTO summary = DealSummaryDTO.builder()
                 .dealIdsByAppId(Map.of("app1", List.of(1L, 2L)))
                 .totalAmounts(Map.of(FiatCurrency.RUB, 2000L))
@@ -61,10 +61,10 @@ class DealControllerTest {
         totalAmounts.put(FiatCurrency.KZT, 1250000L);
         totalAmounts.put(FiatCurrency.RUB, 37100L);
 
-        when(dealService.findByMerchant(Merchant.GEO_TRANSFER, null)).thenReturn(
-                DealSummaryDTO.builder().totalAmounts(totalAmounts).merchant(Merchant.GEO_TRANSFER).build());
+        when(dealService.findByMerchant(ProviderAccount.GEO_TRANSFER, null)).thenReturn(
+                DealSummaryDTO.builder().totalAmounts(totalAmounts).merchant(ProviderAccount.GEO_TRANSFER).build());
 
-        mockMvc.perform(get("/merchant-control/{merchant}", Merchant.GEO_TRANSFER))
+        mockMvc.perform(get("/merchant-control/{merchant}", ProviderAccount.GEO_TRANSFER))
                 .andExpect(status().isOk())
                 .andExpect(content().string(Matchers.containsString(
                         "\"totalAmounts\":{\"RUB\":37100,\"KZT\":1250000}")))
@@ -78,30 +78,30 @@ class DealControllerTest {
         totalAmounts.put(FiatCurrency.RUB, 37100L);
         totalAmounts.put(FiatCurrency.KZT, 1250000L);
 
-        when(dealService.findByMerchants(List.of(Merchant.GEO_TRANSFER, Merchant.ALFA_TEAM))).thenReturn(List.of(
+        when(dealService.findByMerchants(List.of(ProviderAccount.GEO_TRANSFER, ProviderAccount.ALFA_TEAM))).thenReturn(List.of(
                 DealSummaryDTO.builder()
-                        .merchant(Merchant.GEO_TRANSFER)
+                        .merchant(ProviderAccount.GEO_TRANSFER)
                         .totalAmounts(totalAmounts)
                         .dealIdsByAppId(Map.of("app1", List.of(1L, 2L)))
                         .build()
         ));
 
         mockMvc.perform(get("/merchant-control")
-                        .param("merchants", Merchant.GEO_TRANSFER.name(), Merchant.ALFA_TEAM.name()))
+                        .param("merchants", ProviderAccount.GEO_TRANSFER.name(), ProviderAccount.ALFA_TEAM.name()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(1))
-                .andExpect(jsonPath("$.data[0].merchant").value(Merchant.GEO_TRANSFER.name()))
+                .andExpect(jsonPath("$.data[0].merchant").value(ProviderAccount.GEO_TRANSFER.name()))
                 .andExpect(jsonPath("$.data[0].totalAmounts.RUB").value(37100))
                 .andExpect(jsonPath("$.data[0].totalAmounts.KZT").value(1250000))
                 .andExpect(jsonPath("$.data[0].totalAmount").doesNotExist());
 
-        verify(dealService, times(1)).findByMerchants(List.of(Merchant.GEO_TRANSFER, Merchant.ALFA_TEAM));
+        verify(dealService, times(1)).findByMerchants(List.of(ProviderAccount.GEO_TRANSFER, ProviderAccount.ALFA_TEAM));
     }
 
     @Test
     @DisplayName("DELETE /merchant-control/{merchant} должен возвращать 200")
     void deleteByMerchant_ShouldReturnOk() throws Exception {
-        Merchant merchant = Merchant.ALFA_TEAM;
+        ProviderAccount merchant = ProviderAccount.ALFA_TEAM;
         Instant dealLastDate = Instant.now();
 
         mockMvc.perform(delete("/merchant-control/{merchant}", merchant)

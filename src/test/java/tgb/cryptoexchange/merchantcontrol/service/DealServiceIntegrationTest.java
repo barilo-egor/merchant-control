@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import tgb.cryptoexchange.commons.enums.Merchant;
+import tgb.cryptoexchange.commons.enums.ProviderAccount;
 import tgb.cryptoexchange.merchantcontrol.dto.DealSummaryDTO;
 import tgb.cryptoexchange.merchantcontrol.entity.Deal;
 import tgb.cryptoexchange.merchantcontrol.enums.FiatCurrency;
@@ -34,7 +34,7 @@ class DealServiceIntegrationTest {
     @Autowired
     private DealRepository dealRepository;
 
-    private static Deal deal(Merchant merchant, String appId, Long dealId, FiatCurrency fiatCurrency, Integer amount,
+    private static Deal deal(ProviderAccount merchant, String appId, Long dealId, FiatCurrency fiatCurrency, Integer amount,
                              Instant createDate) {
         return Deal.builder()
                 .merchant(merchant)
@@ -49,15 +49,15 @@ class DealServiceIntegrationTest {
     @BeforeEach
     void setUp() {
         dealRepository.deleteAll();
-        dealRepository.save(deal(Merchant.ALFA_TEAM, "BULBA", 1L, RUB, 1234, Instant.now()));
-        dealRepository.save(deal(Merchant.SETTLE_X, "TG", 2L, RUB, 1388, Instant.now()));
-        dealRepository.save(deal(Merchant.ALFA_TEAM, "TG", 3L, RUB, 456, Instant.now()));
+        dealRepository.save(deal(ProviderAccount.ALFA_TEAM, "BULBA", 1L, RUB, 1234, Instant.now()));
+        dealRepository.save(deal(ProviderAccount.SETTLE_X, "TG", 2L, RUB, 1388, Instant.now()));
+        dealRepository.save(deal(ProviderAccount.ALFA_TEAM, "TG", 3L, RUB, 456, Instant.now()));
     }
 
     @Test
     @DisplayName("findByMerchant должен корректно суммировать сделки для мерчанта")
     void findByMerchant_ShouldReturnCorrectSummary() {
-        DealSummaryDTO result = dealService.findByMerchant(Merchant.ALFA_TEAM, null);
+        DealSummaryDTO result = dealService.findByMerchant(ProviderAccount.ALFA_TEAM, null);
 
         assertThat(result).isNotNull();
         assertThat(result.getTotalAmounts()).containsOnly(entry(RUB, 1690L));
@@ -74,7 +74,7 @@ class DealServiceIntegrationTest {
     @Test
     @DisplayName("findByMerchant должен возвращать пустой DTO для мерчанта без сделок")
     void findByMerchant_ShouldReturnEmptySummary_WhenMerchantHasNoDeals() {
-        DealSummaryDTO result = dealService.findByMerchant(Merchant.BIT_ZONE, null);
+        DealSummaryDTO result = dealService.findByMerchant(ProviderAccount.BIT_ZONE, null);
 
         assertThat(result)
                 .isNotNull()
@@ -89,9 +89,9 @@ class DealServiceIntegrationTest {
     @DisplayName("findByMerchant должен суммировать сделки раздельно по валютам, а рубль выводить первым")
     void findByMerchant_ShouldSumSeparatelyByCurrency() {
         Instant kztDealDate = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MICROS);
-        dealRepository.save(deal(Merchant.ALFA_TEAM, "TG", 4L, KZT, 1_250_000, kztDealDate));
+        dealRepository.save(deal(ProviderAccount.ALFA_TEAM, "TG", 4L, KZT, 1_250_000, kztDealDate));
 
-        DealSummaryDTO result = dealService.findByMerchant(Merchant.ALFA_TEAM, null);
+        DealSummaryDTO result = dealService.findByMerchant(ProviderAccount.ALFA_TEAM, null);
 
         assertThat(result.getTotalAmounts()).containsExactly(entry(RUB, 1690L), entry(KZT, 1_250_000L));
         assertThat(result.getDealIdsByAppId().get("TG")).containsExactly(3L, 4L);
@@ -102,10 +102,10 @@ class DealServiceIntegrationTest {
     @DisplayName("findByMerchant должен брать только сделки не позднее указанной даты")
     void findByMerchant_ShouldCountOnlyDealsNotAfterDate() {
         Instant olderDealDate = Instant.parse("2026-01-01T12:00:00Z");
-        dealRepository.save(deal(Merchant.BIT_ZONE, "TG", 10L, RUB, 100, olderDealDate));
-        dealRepository.save(deal(Merchant.BIT_ZONE, "TG", 11L, KZT, 200, Instant.parse("2026-02-01T12:00:00Z")));
+        dealRepository.save(deal(ProviderAccount.BIT_ZONE, "TG", 10L, RUB, 100, olderDealDate));
+        dealRepository.save(deal(ProviderAccount.BIT_ZONE, "TG", 11L, KZT, 200, Instant.parse("2026-02-01T12:00:00Z")));
 
-        DealSummaryDTO result = dealService.findByMerchant(Merchant.BIT_ZONE, Instant.parse("2026-01-15T12:00:00Z"));
+        DealSummaryDTO result = dealService.findByMerchant(ProviderAccount.BIT_ZONE, Instant.parse("2026-01-15T12:00:00Z"));
 
         assertThat(result.getTotalAmounts()).containsOnly(entry(RUB, 100L));
         assertThat(result.getDealIdsByAppId()).containsOnly(entry("TG", List.of(10L)));
@@ -115,14 +115,14 @@ class DealServiceIntegrationTest {
     @Test
     @DisplayName("findByMerchants должен возвращать всех запрошенных мерчантов, а у мерчантов без положительных сумм — пустой totalAmounts")
     void findByMerchants_ShouldReturnAllRequestedMerchantsWithEmptyTotalsWhenNoPositiveDeals() {
-        dealRepository.save(deal(Merchant.EXTASY_PAY, "TG", 15L, KZT, 0, Instant.now()));
+        dealRepository.save(deal(ProviderAccount.EXTASY_PAY, "TG", 15L, KZT, 0, Instant.now()));
 
         List<DealSummaryDTO> results = dealService.findByMerchants(
-                List.of(Merchant.BIT_ZONE, Merchant.EXTASY_PAY, Merchant.SETTLE_X, Merchant.ALFA_TEAM));
+                List.of(ProviderAccount.BIT_ZONE, ProviderAccount.EXTASY_PAY, ProviderAccount.SETTLE_X, ProviderAccount.ALFA_TEAM));
 
         assertThat(results)
                 .extracting(DealSummaryDTO::getMerchant)
-                .containsExactly(Merchant.BIT_ZONE, Merchant.EXTASY_PAY, Merchant.SETTLE_X, Merchant.ALFA_TEAM);
+                .containsExactly(ProviderAccount.BIT_ZONE, ProviderAccount.EXTASY_PAY, ProviderAccount.SETTLE_X, ProviderAccount.ALFA_TEAM);
         assertThat(results.get(0).getTotalAmounts()).isEmpty();
         assertThat(results.get(0).getDealIdsByAppId()).isEmpty();
         assertThat(results.get(1).getTotalAmounts()).isEmpty();
@@ -134,9 +134,9 @@ class DealServiceIntegrationTest {
     @Test
     @DisplayName("findByMerchant не должен включать валюту с нулевой суммой в totalAmounts")
     void findByMerchant_ShouldExcludeZeroAmountCurrency() {
-        dealRepository.save(deal(Merchant.ALFA_TEAM, "TG", 20L, KZT, 0, Instant.now()));
+        dealRepository.save(deal(ProviderAccount.ALFA_TEAM, "TG", 20L, KZT, 0, Instant.now()));
 
-        DealSummaryDTO result = dealService.findByMerchant(Merchant.ALFA_TEAM, null);
+        DealSummaryDTO result = dealService.findByMerchant(ProviderAccount.ALFA_TEAM, null);
 
         assertThat(result.getTotalAmounts()).containsOnly(entry(RUB, 1690L));
     }
@@ -144,7 +144,7 @@ class DealServiceIntegrationTest {
     @Test
     @DisplayName("existsByMerchantAndCreateDateLessThanEqual должен находить старые сделки")
     void existsByMerchantAndCreateDateLessThanEqual_ShouldFindOlderDeals() {
-        Merchant merchant = Merchant.ALFA_TEAM;
+        ProviderAccount merchant = ProviderAccount.ALFA_TEAM;
         Instant referenceDate = Instant.now().minusSeconds(60);
 
         dealRepository.save(deal(merchant, "BULBA", 10L, RUB, 5, referenceDate.minusSeconds(60)));

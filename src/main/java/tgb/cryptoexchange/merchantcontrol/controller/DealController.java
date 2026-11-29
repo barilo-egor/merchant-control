@@ -4,7 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import tgb.cryptoexchange.commons.enums.Merchant;
+import tgb.cryptoexchange.commons.enums.ProviderAccount;
 import tgb.cryptoexchange.controller.ApiController;
 import tgb.cryptoexchange.merchantcontrol.dto.DealSummaryDTO;
 import tgb.cryptoexchange.merchantcontrol.service.DealService;
@@ -25,20 +25,20 @@ public class DealController extends ApiController {
     }
 
     @GetMapping("/{merchant}")
-    public ResponseEntity<ApiResponse<DealSummaryDTO>> findByMerchant(@PathVariable Merchant merchant, @RequestParam(name = "dealLastDate", required = false) Instant dealLastDate) {
+    public ResponseEntity<ApiResponse<DealSummaryDTO>> findByMerchant(@PathVariable ProviderAccount merchant, @RequestParam(name = "dealLastDate", required = false) Instant dealLastDate) {
         return new ResponseEntity<>(ApiResponse.success(dealService.findByMerchant(merchant, dealLastDate)),
                 HttpStatus.OK
         );
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<DealSummaryDTO>>> findByMerchants(@RequestParam("merchants") List<Merchant> merchants) {
+    public ResponseEntity<ApiResponse<List<DealSummaryDTO>>> findByMerchants(@RequestParam("merchants") List<ProviderAccount> merchants) {
         return ResponseEntity.ok(ApiResponse.success(dealService.findByMerchants(merchants)));
     }
 
     @DeleteMapping("/{merchant}")
     @ResponseStatus(HttpStatus.OK)
-    public void deleteByMerchant(@PathVariable Merchant merchant, @RequestParam Instant dealLastDate) {
+    public void deleteByMerchant(@PathVariable ProviderAccount merchant, @RequestParam Instant dealLastDate) {
         dealService.deleteByMerchantAndDate(merchant, dealLastDate);
     }
 

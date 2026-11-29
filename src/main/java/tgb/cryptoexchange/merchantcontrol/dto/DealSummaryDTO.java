@@ -7,7 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import tgb.cryptoexchange.commons.enums.Merchant;
+import tgb.cryptoexchange.commons.enums.ProviderAccount;
 import tgb.cryptoexchange.merchantcontrol.enums.FiatCurrency;
 import tgb.cryptoexchange.merchantcontrol.projection.MerchantDealIdProjection;
 import tgb.cryptoexchange.merchantcontrol.projection.MerchantDealTotalProjection;
@@ -31,11 +31,11 @@ public class DealSummaryDTO {
     @JsonSerialize(using = InstantSerializer.class)
     private Instant dealLastDate;
 
-    private Merchant merchant;
+    private ProviderAccount merchant;
 
     private String appId;
 
-    public static DealSummaryDTO fromProjections(Merchant merchant,
+    public static DealSummaryDTO fromProjections(ProviderAccount merchant,
                                                  List<MerchantDealTotalProjection> totals,
                                                  List<MerchantDealIdProjection> dealIds) {
         Map<FiatCurrency, Long> totalAmounts = new EnumMap<>(FiatCurrency.class);

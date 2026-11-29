@@ -2,7 +2,7 @@ package tgb.cryptoexchange.merchantcontrol.kafka;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import tgb.cryptoexchange.commons.enums.Merchant;
+import tgb.cryptoexchange.commons.enums.ProviderAccount;
 import tgb.cryptoexchange.merchantcontrol.enums.FiatCurrency;
 import tgb.cryptoexchange.merchantcontrol.exception.DeserializeEventException;
 
@@ -28,7 +28,7 @@ class DealReceiveTest {
 
         assertThat(dealReceive.getDealId()).isEqualTo(123L);
         assertThat(dealReceive.getAppId()).isEqualTo("BULBA");
-        assertThat(dealReceive.getMerchant()).isEqualTo(Merchant.ALFA_TEAM);
+        assertThat(dealReceive.getMerchant()).isEqualTo(ProviderAccount.ALFA_TEAM);
         assertThat(dealReceive.getFiatCurrency()).isEqualTo(FiatCurrency.KZT);
         assertThat(dealReceive.getAmount()).isEqualTo(1250000);
         assertThat(dealReceive.getCreateDate()).isEqualTo(Instant.parse("2026-01-01T12:00:00Z"));
