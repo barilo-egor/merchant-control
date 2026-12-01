@@ -35,6 +35,11 @@ public class DealService {
                 dealReceive.getMerchant(), dealReceive.getDealId(), dealReceive.getFiatCurrency(), dealReceive.getAmount());
         Assert.notNull(dealReceive.getFiatCurrency(), () -> String.format(
                 "Не указана фиатная валюта сделки: dealId=%s, appId=%s", dealReceive.getDealId(), dealReceive.getAppId()));
+        if (dealReceive.getMerchant() == null) {
+            log.warn("Пропуск сохранения сделки с неизвестным или пустым мерчантом: dealId={}, appId={}",
+                    dealReceive.getDealId(), dealReceive.getAppId());
+            return;
+        }
         Deal deal = Deal.builder()
                 .dealId(dealReceive.getDealId())
                 .appId(dealReceive.getAppId())

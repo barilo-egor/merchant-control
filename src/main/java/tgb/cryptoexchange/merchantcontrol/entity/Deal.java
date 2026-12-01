@@ -27,7 +27,6 @@ public class Deal {
     @Column(nullable = false)
     private String appId;
 
-    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ProviderAccount merchant;
 

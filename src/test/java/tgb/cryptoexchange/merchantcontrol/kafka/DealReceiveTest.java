@@ -60,6 +60,21 @@ class DealReceiveTest {
     }
 
     @Test
+    @DisplayName("deserialize должен оставлять мерчанта null при неизвестном ProviderAccount")
+    void deserialize_ShouldReturnNullMerchant_WhenMerchantIsUnknown() {
+        String message = """
+                {"dealId": 123, "appId": "BULBA", "merchant": "EXTASY_PAY_QR", "fiatCurrency": "RUB",
+                 "amount": 100, "createDate": "2026-01-01T12:00:00Z"}
+                """;
+
+        DealReceive dealReceive = deserializer.deserialize("deal-request", message.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(dealReceive.getDealId()).isEqualTo(123L);
+        assertThat(dealReceive.getMerchant()).isNull();
+        assertThat(dealReceive.getFiatCurrency()).isEqualTo(FiatCurrency.RUB);
+    }
+
+    @Test
     @DisplayName("deserialize должен пробрасывать DeserializeEventException при неверном сообщении")
     void deserialize_ShouldThrow_WhenMessageIsInvalid() {
         byte[] message = "not json".getBytes(StandardCharsets.UTF_8);
