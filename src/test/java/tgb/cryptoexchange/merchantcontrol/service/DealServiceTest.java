@@ -96,6 +96,22 @@ class DealServiceTest {
     }
 
     @Test
+    @DisplayName("save должен пропускать сделку с неизвестным (null) мерчантом без ошибки")
+    void save_ShouldSkip_WhenMerchantIsNull() {
+        DealReceive request = new DealReceive();
+        request.setDealId(124L);
+        request.setAppId("BULBA");
+        request.setMerchant(null);
+        request.setFiatCurrency(RUB);
+        request.setAmount(100);
+        request.setCreateDate(Instant.now());
+
+        dealService.save(request);
+
+        verify(dealRepository, never()).save(any(Deal.class));
+    }
+
+    @Test
     @DisplayName("findByMerchant должен возвращать суммы сделок мерчанта раздельно по валютам")
     void findByMerchant_ShouldReturnDealSummary_WhenFound() {
         Merchant merchant = Merchant.ALFA_TEAM;
