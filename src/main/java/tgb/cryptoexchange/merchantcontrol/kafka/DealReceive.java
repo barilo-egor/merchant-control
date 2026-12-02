@@ -9,7 +9,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.common.serialization.Deserializer;
-import tgb.cryptoexchange.commons.enums.Merchant;
+import tgb.cryptoexchange.commons.enums.ProviderAccount;
 import tgb.cryptoexchange.merchantcontrol.enums.FiatCurrency;
 import tgb.cryptoexchange.merchantcontrol.exception.DeserializeEventException;
 
@@ -24,8 +24,8 @@ public class DealReceive {
 
     private String appId;
 
-    @JsonDeserialize(using = MerchantDeserializer.class)
-    private Merchant merchant;
+    @JsonDeserialize(using = ProviderAccountDeserializer.class)
+    private ProviderAccount merchant;
 
     private FiatCurrency fiatCurrency;
 
@@ -34,16 +34,16 @@ public class DealReceive {
     private Instant createDate;
 
     @Slf4j
-    public static class MerchantDeserializer extends JsonDeserializer<Merchant> {
+    public static class ProviderAccountDeserializer extends JsonDeserializer<ProviderAccount> {
 
         @Override
-        public Merchant deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+        public ProviderAccount deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
             String value = p.getValueAsString();
             if (value == null || value.isBlank()) {
                 return null;
             }
             try {
-                return Merchant.valueOf(value);
+                return ProviderAccount.valueOf(value);
             } catch (IllegalArgumentException e) {
                 log.warn("Получен неизвестный мерчант в Kafka-сообщении DealReceive: {}", value);
                 return null;

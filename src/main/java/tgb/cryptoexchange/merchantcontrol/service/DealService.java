@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
-import tgb.cryptoexchange.commons.enums.Merchant;
+import tgb.cryptoexchange.commons.enums.ProviderAccount;
 import tgb.cryptoexchange.exception.BadRequestException;
 import tgb.cryptoexchange.merchantcontrol.dto.DealSummaryDTO;
 import tgb.cryptoexchange.merchantcontrol.entity.Deal;
@@ -53,13 +53,13 @@ public class DealService {
     }
 
     @Transactional(readOnly = true)
-    public DealSummaryDTO findByMerchant(Merchant merchant, Instant dealLastDate) {
+    public DealSummaryDTO findByMerchant(ProviderAccount merchant, Instant dealLastDate) {
         log.debug("Запрос на получение сделок для мерчанта: {}, до даты: {}", merchant, dealLastDate);
         return getSummaries(List.of(merchant), dealLastDate).getFirst();
     }
 
     @Transactional(readOnly = true)
-    public List<DealSummaryDTO> findByMerchants(List<Merchant> merchants) {
+    public List<DealSummaryDTO> findByMerchants(List<ProviderAccount> merchants) {
         log.debug("Запрос на получение общих сумм сделок для мерчантов: {}", merchants);
         if (CollectionUtils.isEmpty(merchants)) {
             return List.of();
@@ -67,7 +67,7 @@ public class DealService {
         return getSummaries(merchants, null);
     }
 
-    public void deleteByMerchantAndDate(Merchant merchant, Instant dealLastDate) {
+    public void deleteByMerchantAndDate(ProviderAccount merchant, Instant dealLastDate) {
         log.info("Запрос на удаление всех сделок мерчанта: {} до {}", merchant, dealLastDate);
         if (dealRepository.existsByMerchantAndCreateDateLessThanEqual(merchant, dealLastDate)) {
             dealRepository.deleteByMerchantAndCreateDateLessThanEqual(merchant, dealLastDate);
@@ -78,10 +78,10 @@ public class DealService {
         }
     }
 
-    private List<DealSummaryDTO> getSummaries(List<Merchant> merchants, Instant dealLastDate) {
-        Map<Merchant, List<MerchantDealTotalProjection>> totalsByMerchant = groupByMerchant(loadTotals(merchants, dealLastDate),
+    private List<DealSummaryDTO> getSummaries(List<ProviderAccount> merchants, Instant dealLastDate) {
+        Map<ProviderAccount, List<MerchantDealTotalProjection>> totalsByMerchant = groupByMerchant(loadTotals(merchants, dealLastDate),
                 MerchantDealTotalProjection::getMerchant);
-        Map<Merchant, List<MerchantDealIdProjection>> dealIdsByMerchant = groupByMerchant(loadDealIds(merchants, dealLastDate),
+        Map<ProviderAccount, List<MerchantDealIdProjection>> dealIdsByMerchant = groupByMerchant(loadDealIds(merchants, dealLastDate),
                 MerchantDealIdProjection::getMerchant);
 
         return merchants.stream()
@@ -92,19 +92,19 @@ public class DealService {
                 .toList();
     }
 
-    private List<MerchantDealTotalProjection> loadTotals(List<Merchant> merchants, Instant dealLastDate) {
+    private List<MerchantDealTotalProjection> loadTotals(List<ProviderAccount> merchants, Instant dealLastDate) {
         return (dealLastDate != null)
                 ? dealRepository.findTotalsByMerchantInAndCreateDateLessThanEqual(merchants, dealLastDate)
                 : dealRepository.findTotalsByMerchantIn(merchants);
     }
 
-    private List<MerchantDealIdProjection> loadDealIds(List<Merchant> merchants, Instant dealLastDate) {
+    private List<MerchantDealIdProjection> loadDealIds(List<ProviderAccount> merchants, Instant dealLastDate) {
         return (dealLastDate != null)
                 ? dealRepository.findAllByMerchantInAndCreateDateLessThanEqualOrderByAppIdAscDealIdAsc(merchants, dealLastDate)
                 : dealRepository.findAllByMerchantInOrderByAppIdAscDealIdAsc(merchants);
     }
 
-    private static <T> Map<Merchant, List<T>> groupByMerchant(List<T> projections, Function<T, Merchant> merchantGetter) {
+    private static <T> Map<ProviderAccount, List<T>> groupByMerchant(List<T> projections, Function<T, ProviderAccount> merchantGetter) {
         return projections.stream()
                 .collect(Collectors.groupingBy(merchantGetter));
     }

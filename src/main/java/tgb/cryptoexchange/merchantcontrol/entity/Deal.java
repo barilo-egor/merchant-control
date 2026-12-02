@@ -5,7 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import tgb.cryptoexchange.commons.enums.Merchant;
+import tgb.cryptoexchange.commons.enums.ProviderAccount;
 import tgb.cryptoexchange.merchantcontrol.enums.FiatCurrency;
 
 import java.time.Instant;
@@ -28,7 +28,7 @@ public class Deal {
     private String appId;
 
     @Column(nullable = false)
-    private Merchant merchant;
+    private ProviderAccount merchant;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

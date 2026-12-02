@@ -7,7 +7,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import tgb.cryptoexchange.commons.enums.Merchant;
+import tgb.cryptoexchange.commons.enums.ProviderAccount;
 import tgb.cryptoexchange.exception.BadRequestException;
 import tgb.cryptoexchange.merchantcontrol.dto.DealSummaryDTO;
 import tgb.cryptoexchange.merchantcontrol.entity.Deal;
@@ -38,7 +38,7 @@ class DealServiceTest {
     @InjectMocks
     private DealService dealService;
 
-    private static MerchantDealTotalProjection total(Merchant merchant, FiatCurrency fiatCurrency, long totalAmount,
+    private static MerchantDealTotalProjection total(ProviderAccount merchant, FiatCurrency fiatCurrency, long totalAmount,
                                                      Instant dealLastDate) {
         MerchantDealTotalProjection projection = mock(MerchantDealTotalProjection.class);
         when(projection.getMerchant()).thenReturn(merchant);
@@ -48,7 +48,7 @@ class DealServiceTest {
         return projection;
     }
 
-    private static MerchantDealIdProjection dealId(Merchant merchant, String appId, Long dealId) {
+    private static MerchantDealIdProjection dealId(ProviderAccount merchant, String appId, Long dealId) {
         MerchantDealIdProjection projection = mock(MerchantDealIdProjection.class);
         when(projection.getMerchant()).thenReturn(merchant);
         when(projection.getAppId()).thenReturn(appId);
@@ -63,7 +63,7 @@ class DealServiceTest {
         DealReceive request = new DealReceive();
         request.setDealId(123L);
         request.setAppId("BULBA");
-        request.setMerchant(Merchant.ALFA_TEAM);
+        request.setMerchant(ProviderAccount.ALFA_TEAM);
         request.setFiatCurrency(KZT);
         request.setAmount(322);
         request.setCreateDate(createDate);
@@ -75,7 +75,7 @@ class DealServiceTest {
         assertThat(dealCaptor.getValue())
                 .returns(123L, Deal::getDealId)
                 .returns("BULBA", Deal::getAppId)
-                .returns(Merchant.ALFA_TEAM, Deal::getMerchant)
+                .returns(ProviderAccount.ALFA_TEAM, Deal::getMerchant)
                 .returns(KZT, Deal::getFiatCurrency)
                 .returns(322, Deal::getAmount)
                 .returns(createDate, Deal::getCreateDate);
@@ -114,7 +114,7 @@ class DealServiceTest {
     @Test
     @DisplayName("findByMerchant должен возвращать суммы сделок мерчанта раздельно по валютам")
     void findByMerchant_ShouldReturnDealSummary_WhenFound() {
-        Merchant merchant = Merchant.ALFA_TEAM;
+        ProviderAccount merchant = ProviderAccount.ALFA_TEAM;
         MerchantDealTotalProjection rubTotal = total(merchant, RUB, 1256, Instant.parse("2026-01-01T12:00:00Z"));
         MerchantDealTotalProjection kztTotal = total(merchant, KZT, 5000, Instant.parse("2026-02-01T12:00:00Z"));
         MerchantDealIdProjection firstAppFirstDealId = dealId(merchant, "app1", 1L);
@@ -137,7 +137,7 @@ class DealServiceTest {
     @Test
     @DisplayName("findByMerchant должен запрашивать из базы только сделки не позднее указанной даты")
     void findByMerchant_ShouldQueryDealsNotAfterDate() {
-        Merchant merchant = Merchant.ALFA_TEAM;
+        ProviderAccount merchant = ProviderAccount.ALFA_TEAM;
         Instant dealLastDate = Instant.parse("2026-03-01T12:00:00Z");
         MerchantDealTotalProjection rubTotal = total(merchant, RUB, 500, Instant.parse("2026-01-01T12:00:00Z"));
         MerchantDealIdProjection firstDealId = dealId(merchant, "app1", 1L);
@@ -155,7 +155,7 @@ class DealServiceTest {
     @Test
     @DisplayName("deleteByMerchant  должен вызывать репозиторий, если сделки существуют")
     void deleteByMerchant_ShouldExecute_WhenExists() {
-        Merchant merchant = Merchant.ALFA_TEAM;
+        ProviderAccount merchant = ProviderAccount.ALFA_TEAM;
         Instant now = Instant.now();
 
         when(dealRepository.existsByMerchantAndCreateDateLessThanEqual(eq(merchant), any(Instant.class)))
@@ -169,7 +169,7 @@ class DealServiceTest {
     @Test
     @DisplayName("deleteByMerchant должен пробросить исключение BadRequestException, если тикета нет")
     void deleteByMerchant_ShouldNotExecute_WhenNotExists() {
-        Merchant merchant = Merchant.ALFA_TEAM;
+        ProviderAccount merchant = ProviderAccount.ALFA_TEAM;
         when(dealRepository.existsByMerchantAndCreateDateLessThanEqual(eq(merchant), any(Instant.class)))
                 .thenReturn(false);
 
@@ -182,7 +182,7 @@ class DealServiceTest {
     @Test
     @DisplayName("findByMerchant должен возвращать пустой DTO, если сделок не найдено")
     void findByMerchant_ShouldReturnEmptySummary_WhenNoDealsFound() {
-        Merchant merchant = Merchant.ALFA_TEAM;
+        ProviderAccount merchant = ProviderAccount.ALFA_TEAM;
         when(dealRepository.findTotalsByMerchantIn(List.of(merchant))).thenReturn(Collections.emptyList());
         when(dealRepository.findAllByMerchantInOrderByAppIdAscDealIdAsc(List.of(merchant))).thenReturn(Collections.emptyList());
 
@@ -200,7 +200,7 @@ class DealServiceTest {
     @Test
     @DisplayName("findByMerchant не должен включать в totalAmounts валюты с нулевой суммой")
     void findByMerchant_ShouldExcludeZeroTotalAmounts() {
-        Merchant merchant = Merchant.ALFA_TEAM;
+        ProviderAccount merchant = ProviderAccount.ALFA_TEAM;
         MerchantDealTotalProjection rubTotal = total(merchant, RUB, 1256, Instant.parse("2026-01-01T12:00:00Z"));
         MerchantDealTotalProjection zeroKztTotal = total(merchant, KZT, 0, Instant.parse("2026-02-01T12:00:00Z"));
         MerchantDealIdProjection firstDealId = dealId(merchant, "app1", 1L);
@@ -216,19 +216,19 @@ class DealServiceTest {
     @Test
     @DisplayName("findByMerchants должен возвращать всех запрошенных мерчантов, включая мерчантов без сделок с пустым totalAmounts")
     void findByMerchants_ShouldIncludeMerchantsWithoutDeals() {
-        List<Merchant> merchants = List.of(Merchant.ALFA_TEAM, Merchant.BIT_ZONE);
-        MerchantDealTotalProjection rubTotal = total(Merchant.ALFA_TEAM, RUB, 1256, Instant.parse("2026-01-01T12:00:00Z"));
-        MerchantDealIdProjection firstDealId = dealId(Merchant.ALFA_TEAM, "app1", 1L);
+        List<ProviderAccount> merchants = List.of(ProviderAccount.ALFA_TEAM, ProviderAccount.BIT_ZONE);
+        MerchantDealTotalProjection rubTotal = total(ProviderAccount.ALFA_TEAM, RUB, 1256, Instant.parse("2026-01-01T12:00:00Z"));
+        MerchantDealIdProjection firstDealId = dealId(ProviderAccount.ALFA_TEAM, "app1", 1L);
         when(dealRepository.findTotalsByMerchantIn(merchants)).thenReturn(List.of(rubTotal));
         when(dealRepository.findAllByMerchantInOrderByAppIdAscDealIdAsc(merchants)).thenReturn(List.of(firstDealId));
 
         List<DealSummaryDTO> results = dealService.findByMerchants(merchants);
 
         assertThat(results).hasSize(2);
-        assertThat(results.get(0).getMerchant()).isEqualTo(Merchant.ALFA_TEAM);
+        assertThat(results.get(0).getMerchant()).isEqualTo(ProviderAccount.ALFA_TEAM);
         assertThat(results.get(0).getTotalAmounts()).containsOnly(entry(RUB, 1256L));
         assertThat(results.get(0).getDealIdsByAppId()).containsOnly(entry("app1", List.of(1L)));
-        assertThat(results.get(1).getMerchant()).isEqualTo(Merchant.BIT_ZONE);
+        assertThat(results.get(1).getMerchant()).isEqualTo(ProviderAccount.BIT_ZONE);
         assertThat(results.get(1).getTotalAmounts()).isEmpty();
         assertThat(results.get(1).getDealIdsByAppId()).isEmpty();
         assertThat(results.get(1).getDealLastDate()).isNull();
